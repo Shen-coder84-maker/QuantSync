@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuantSync</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="34" height="34">
+            <defs>
+              <linearGradient id="bmGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#06B6D4"/>
+              </linearGradient>
+            </defs>
+            <rect width="32" height="32" rx="9" fill="url(#bmGrad)"/>
+            <path d="M8.6 17.6A7.4 7.4 0 0 1 20.85 12.08" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>
+            <polygon points="21.19,12.4 17.67,11.9 20.49,8.92" fill="#fff"/>
+            <path d="M23.4 14.39A7.4 7.4 0 0 1 11.15 19.92" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>
+            <polygon points="10.81,19.6 14.33,20.1 11.51,23.08" fill="#fff"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">QuantSync</div>
+          <div class="brand-sub">文件夹同步控制台 <span id="appVersion">v1.0.0</span></div>
+        </div>
+      </div>
+
+      <button class="btn primary w100" id="newTaskBtn" data-act="add-folder">
+        <span class="nav-ico" data-ico="plus" style="width:16px;height:16px"></span> 新建任务
+      </button>
+
+      <div class="side-section">
+        <div class="side-label"><span>任务清单</span><span class="side-count" id="taskCount">0</span></div>
+        <div class="task-list" id="taskList"></div>
+      </div>
+
+      <div class="side-divider"></div>
+      <nav class="nav" id="nav">
+        <a href="#/dashboard" class="nav-item" data-nav="dashboard"><span class="nav-ico" data-ico="dashboard"></span><span>任务列表</span></a>
+        <a href="#/devices" class="nav-item" data-nav="devices"><span class="nav-ico" data-ico="devices"></span><span>设备管理</span><span class="nav-badge" id="navDevices"></span></a>
+        <a href="#/activity" class="nav-item" data-nav="activity"><span class="nav-ico" data-ico="activity"></span><span>传输活动</span><span class="nav-badge dot-badge" id="navActivity"></span></a>
+        <a href="#/settings" class="nav-item" data-nav="settings"><span class="nav-ico" data-ico="settings"></span><span>设置</span></a>
+      </nav>
+
+      <div class="side-foot">
+        <div class="daemon-card" id="daemonCard"></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1 id="pageTitle">总览</h1>
+          <p id="pageSub">正在连接守护进程…</p>
+        </div>
+        <div class="topbar-actions" id="topActions"></div>
+      </header>
+      <div class="content" id="content">
+        <div class="boot-loading">
+          <div class="spinner"></div>
+          <div>正在启动同步内核…</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toasts" class="toasts"></div>
+  <div id="modalRoot"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

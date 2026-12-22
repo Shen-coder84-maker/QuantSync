@@ -1,0 +1,21 @@
+# 本地虚拟环境与构建产物
+.venv/
+build/
+dist/
+__pycache__/
+*.pyc
+*.pyo
+
+# 运行期数据 / 演示数据（含设备证书、私钥、索引）
+devdata/
+data/
+*.pem
+*.lock
+
+# 开发期临时截图与素材元数据
+shots/
+*.miora
+
+# 可执行文件与压缩包（成品由 src/build.py 生成，见 README）
+*.exe
+*.zip
