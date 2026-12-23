@@ -13,7 +13,17 @@ QuantSync 是一款以 **Syncthing 为同步引擎**开发的 Windows 免安装�
 
 ## 界面预览
 
-![任务列表](docs/screenshots/01-jobs.png)
+界面支持 **English（默认）** 与 **简体中文**，在「Settings → Interface language / 设置 → 界面语言」切换并记住选择。
+
+| English (default) · Tasks | English (default) · Workspace |
+|---|---|
+| ![en jobs](docs/screenshots/00-en-dashboard.png) | ![en task](docs/screenshots/00-en-task.png) |
+
+| English (default) · Settings | 简体中文 · 任务列表 |
+|---|---|
+| ![en settings](docs/screenshots/00-en-settings.png) | ![jobs](docs/screenshots/01-jobs.png)
+
+下表为简体中文界面截图（同一功能的完整展示）：
 
 | 分析结果工作台 | 差异项与动作列 |
 |---|---|
@@ -82,7 +92,7 @@ QuantSync 是一款以 **Syncthing 为同步引擎**开发的 Windows 免安装�
 
 ### 7. 设置与维护
 
-设备改名；局域网发现、全局发现、中继转发、NAT 穿透开关；上传 / 下载限速；监听地址展示；打开数据目录、查看运行日志、重启同步内核、退出程序。
+界面语言（English / 简体中文）；设备改名；局域网发现、全局发现、中继转发、NAT 穿透开关；上传 / 下载限速；监听地址展示；打开数据目录、查看运行日志、重启同步内核、退出程序。
 
 ### 8. 界面与运行体验
 
@@ -90,7 +100,8 @@ QuantSync 是一款以 **Syncthing 为同步引擎**开发的 Windows 免安装�
 - 单实例保护：重复启动会提示已运行，不会再拉起第二个实例。
 - 窗口关闭即优雅退出：先停同步内核再结束外壳，无后台残留；全部数据留在程序目录 `data/` 内，删掉即恢复初始状态。
 - 界面稳定无整页重建闪烁，窄窗口与高 DPI 下表格列不裁切。
-- 中文界面、Toast 提示、自定义确认框、离线自动重连提示、Esc / Enter 快捷键；零外部 CDN 依赖，完全离线可用。
+- 双语界面：默认 English，可在设置中切换 简体中文（选择持久化在 `data/browser`，随程序目录便携；切换即时生效）；文本翻译层集中在 `src/ui/i18n.js`。
+- Toast 提示、自定义确认框、离线自动重连提示、Esc / Enter 快捷键；零外部 CDN 依赖，完全离线可用。
 
 ---
 
@@ -124,7 +135,7 @@ python -m venv .venv
 ```
 
 - 自检：`QuantSync.exe --selftest out.json`（启动内核 + 代理 + 前端资源，输出 `ok: true`）
-- 端到端验证：启动 `QuantSync.exe --serve 18765 --data-dir devdata` 后运行 `.venv/Scripts/python.exe tools/e2e.py http://127.0.0.1:18765`（87 项断言）
+- 端到端验证：启动 `QuantSync.exe --serve 18765 --data-dir devdata` 后运行 `.venv/Scripts/python.exe tools/e2e.py http://127.0.0.1:18765`（94 项断言，含默认英文 / 切换中文 / 持久化）；`tools/check_i18n.py` 可扫描英文模式界面残留中文
 - 源码结构：`src/app.py`（外壳 + 本地服务 + `/shell` 路由）、`src/jobs.py`（任务存储与本地引擎）、`src/build.py`（打包）、`src/ui/`（原生前端）、`src/make_icon.py`（图标同步）；`tools/`（图标生成、渲染、截图与测试）；`assets/`（图标素材）。
 
 ---

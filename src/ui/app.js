@@ -1,4 +1,7 @@
 'use strict';
+/* 界面语言（默认 English，设置页可切换 简体中文；见 i18n.js） */
+const I18n = window.QSI18n || null;
+function T(s) { return I18n ? I18n.text(s) : s; }
 /* =========================================================================
    QuantSync · 自研控制台前端
    纯原生 JS，无任何外部依赖；所有数据来自同源 /api → Syncthing REST API
@@ -106,6 +109,12 @@ function rateParts(bps) {
 }
 function fmtUptime(sec) {
   sec = Math.max(0, Math.floor(Number(sec) || 0));
+  if (I18n && I18n.isEn()) {
+    if (sec < 60) return sec + ' sec';
+    if (sec < 3600) return Math.floor(sec / 60) + ' min';
+    if (sec < 86400) return Math.floor(sec / 3600) + ' h ' + Math.floor((sec % 3600) / 60) + ' min';
+    return Math.floor(sec / 86400) + ' d ' + Math.floor((sec % 86400) / 3600) + ' h';
+  }
   if (sec < 60) return sec + ' 秒';
   if (sec < 3600) return Math.floor(sec / 60) + ' 分钟';
   if (sec < 86400) return Math.floor(sec / 3600) + ' 小时 ' + Math.floor((sec % 3600) / 60) + ' 分钟';
@@ -115,6 +124,15 @@ function fmtRel(iso) {
   const t = typeof iso === 'number' ? iso : parseTime(iso);
   if (isNaN(t)) return '—';
   const d = Date.now() - t;
+  if (I18n && I18n.isEn()) {
+    if (d < 5000) return 'just now';
+    if (d < 60000) return Math.floor(d / 1000) + 's ago';
+    if (d < 3600000) return Math.floor(d / 60000) + 'm ago';
+    if (d < 86400000) return Math.floor(d / 3600000) + 'h ago';
+    if (d < 86400000 * 30) return Math.floor(d / 86400000) + 'd ago';
+    const dt = new Date(t);
+    return dt.toLocaleString('en-US', { month: 'short', day: 'numeric' });
+  }
   if (d < 5000) return '刚刚';
   if (d < 60000) return Math.floor(d / 1000) + ' 秒前';
   if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
@@ -263,6 +281,7 @@ function toast(msg, kind = 'info', ms = 3200) {
   el.className = 'toast ' + kind;
   el.innerHTML = icon(kind === 'ok' ? 'check' : kind === 'err' ? 'alert' : 'info') + '<span>' + esc(msg) + '</span>';
   box.appendChild(el);
+  if (I18n) I18n.apply(el);
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 220); }, ms);
 }
 
@@ -596,6 +615,7 @@ let modalState = null;
 function openModal(html, opts) {
   opts = opts || {};
   $('#modalRoot').innerHTML = '<div class="modal-backdrop" data-backdrop="1"><div class="modal ' + (opts.wide ? 'wide' : '') + '" role="dialog" aria-modal="true">' + html + '</div></div>';
+  if (I18n) I18n.apply($('#modalRoot'));
   modalState = opts;
   setTimeout(() => {
     const f = $('#modalRoot input:not([disabled]):not([type=checkbox]), #modalRoot textarea');
@@ -833,6 +853,7 @@ function setHTML(el, html) {
   if (!el || htmlCache.get(el) === html) return;
   el.innerHTML = html;
   htmlCache.set(el, html);
+  if (I18n) I18n.apply(el);
 }
 
 /* 在线状态加迟滞：单次请求抖动不触发整页「连接中断」横幅闪现 */
@@ -889,7 +910,7 @@ function updateLiveValues() {
   if (jp) {
     const running = Object.keys(state.jobStatus).filter(id => state.jobStatus[id].running);
     const txt = running.length
-      ? '正在同步 ' + running.length + ' 个任务 · ' + (state.jobStatus[running[0]].done || 0) + '/' + (state.jobStatus[running[0]].total || 0)
+      ? T('正在同步 ' + running.length + ' 个任务 · ' + (state.jobStatus[running[0]].done || 0) + '/' + (state.jobStatus[running[0]].total || 0))
       : '';
     if (jp.textContent !== txt) jp.textContent = txt;
   }
@@ -951,6 +972,7 @@ function render(force) {
   const key = page + '::' + taskId;
   const pageChanged = state.lastPageShown !== key;
   content.innerHTML = '<div class="page' + (pageChanged ? ' anim' : '') + '">' + html + '</div>';
+  if (I18n) I18n.apply(content);
   if (pageChanged) content.scrollTop = 0;
   state.lastPageShown = key;
   state.renderedPage = page;
@@ -1036,9 +1058,10 @@ function updateTopbar(page, cfg, others) {
     activity: { t: '传输活动', s: () => '实时记录连接、同步与索引事件，最近保留 150 条' },
     settings: { t: '设置', s: () => '设备名称、网络发现、限速与维护选项' },
   }[page];
-  $('#pageTitle').textContent = typeof meta.t === 'function' ? meta.t() : meta.t;
+  const ttl = typeof meta.t === 'function' ? meta.t() : meta.t;
+  $('#pageTitle').textContent = T(ttl);
   const sub = $('#pageSub');
-  const s = meta.s();
+  const s = T(meta.s());
   if (sub.textContent !== s) sub.textContent = s;
 
   const refreshBtn = '<button class="btn soft icon" data-act="refresh" title="立即刷新">' + icon('refresh') + '</button>';
@@ -1321,6 +1344,13 @@ function renderSettings(cfg) {
   const ver = state.version || {};
   const myDev = (cfg.devices || []).find(d => d.deviceID === st.myID) || {};
   let html = '<div class="settings-wrap">';
+
+  /* 界面语言 */
+  html += '<section class="card set-card"><div class="set-head">' + icon('dashboard') + ' 界面语言</div>' +
+    '<div class="set-row"><div class="set-info"><div class="set-name">显示语言</div><div class="set-desc">切换后立即生效；默认 English，选择会被记住。</div></div>' +
+    '<div class="set-ctrl"><select class="select" id="langSelect" style="min-width:150px">' +
+    (I18n ? I18n.LANGS.map(l => '<option value="' + l[0] + '"' + (l[0] === I18n.lang ? ' selected' : '') + '>' + l[1] + '</option>').join('') : '') +
+    '</select></div></div></section>';
 
   /* 常规 */
   html += '<section class="card set-card"><div class="set-head">' + icon('monitor') + ' 常规</div>' +
@@ -1657,7 +1687,7 @@ function updatePaneStatus(j) {
     const dc = $('#devCompletion');
     if (dc) {
       const p = state.jobStatus[j.id];
-      dc.textContent = p && p.running ? '正在同步 ' + (p.done || 0) + '/' + (p.total || 0) : '本地同步引擎就绪';
+      dc.textContent = p && p.running ? T('正在同步 ' + (p.done || 0) + '/' + (p.total || 0)) : T('本地同步引擎就绪');
     }
     return;
   }
@@ -1668,7 +1698,7 @@ function updatePaneStatus(j) {
   if (dc) {
     const c = state.taskView.completion;
     dc.textContent = typeof c === 'number'
-      ? '该设备完成度 ' + (Math.round(c * 10) / 10) + '%' : '完成度 —';
+      ? T('该设备完成度 ' + (Math.round(c * 10) / 10) + '%') : T('完成度 —');
   }
 }
 
@@ -1786,7 +1816,7 @@ function openFolderModal(id, prefill) {
   const btn = $('#fSubmit');
   btn.addEventListener('click', async () => {
     const errEl = $('#fErr');
-    const fail = m => { errEl.textContent = m; errEl.style.display = 'block'; };
+    const fail = m => { errEl.textContent = T(m); errEl.style.display = 'block'; };
     errEl.style.display = 'none';
     const t = $('#fTargetSeg .seg-btn.on').dataset.type;
     const payload = {
@@ -1798,7 +1828,7 @@ function openFolderModal(id, prefill) {
       deviceID: ($('#fDevice').value || '').trim(),
       direction: $('#fDirection').value,
     };
-    btn.disabled = true; btn.textContent = '正在保存…';
+    btn.disabled = true; btn.textContent = T('正在保存…');
     try {
       const r = await shellPost('jobs/save', payload);
       closeModal();
@@ -1807,7 +1837,7 @@ function openFolderModal(id, prefill) {
       if (!editing) location.hash = '#/task/' + encodeURIComponent(r.job.id);
       render(true);
     } catch (err) {
-      btn.disabled = false; btn.textContent = editing ? '保存修改' : '创建任务';
+      btn.disabled = false; btn.textContent = T(editing ? '保存修改' : '创建任务');
       fail('保存失败：' + cleanErr(err));
     }
   });
@@ -1866,17 +1896,17 @@ function openDeviceModal(id, prefill) {
   if (!editing && idEl) {
     idEl.addEventListener('input', () => {
       const raw = idEl.value.replace(/[^A-Za-z0-9]/g, '');
-      if (!raw) { hint.textContent = '可从对方控制台「设备」页点击“复制 ID”获得。'; hint.className = 'hint'; return; }
+      if (!raw) { hint.textContent = T('可从对方控制台「设备」页点击“复制 ID”获得。'); hint.className = 'hint'; return; }
       const c = canonId(raw);
-      if (raw.length === 56) { hint.textContent = '格式正确：' + c.slice(0, 23) + '…'; hint.className = 'hint ok'; }
-      else { hint.textContent = '已输入 ' + raw.length + ' / 56 位字符，粘贴完整 ID 后会自动校验'; hint.className = 'hint'; }
+      if (raw.length === 56) { hint.textContent = T('格式正确：' + c.slice(0, 23) + '…'); hint.className = 'hint ok'; }
+      else { hint.textContent = T('已输入 ' + raw.length + ' / 56 位字符，粘贴完整 ID 后会自动校验'); hint.className = 'hint'; }
     });
   }
 
   const btn = $('#dSubmit');
   btn.addEventListener('click', async () => {
     const errEl = $('#dErr');
-    const fail = m => { errEl.textContent = m; errEl.style.display = 'block'; };
+    const fail = m => { errEl.textContent = T(m); errEl.style.display = 'block'; };
     errEl.style.display = 'none';
     let canon = editing ? editing.deviceID : canonId($('#dId').value);
     const raw = $('#dId').value.replace(/[^A-Za-z0-9]/g, '');
@@ -1893,7 +1923,7 @@ function openDeviceModal(id, prefill) {
       addresses: [addr || 'dynamic'],
       autoAcceptFolders: $('#dAuto').checked,
     };
-    btn.disabled = true; btn.textContent = '正在保存…';
+    btn.disabled = true; btn.textContent = T('正在保存…');
     try {
       if (editing) {
         await api('PATCH', '/rest/config/devices/' + encodeURIComponent(editing.deviceID), payload);
@@ -1906,7 +1936,7 @@ function openDeviceModal(id, prefill) {
       await pollConfig(); await pollCore(); pollSlow();
       render(true);
     } catch (err) {
-      btn.disabled = false; btn.textContent = editing ? '保存修改' : '添加设备';
+      btn.disabled = false; btn.textContent = T(editing ? '保存修改' : '添加设备');
       fail('保存失败：' + cleanErr(err));
     }
   });
@@ -2081,6 +2111,10 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t && t.id === 'langSelect') {
+    if (I18n && I18n.setLang(t.value)) location.reload();
+    return;
+  }
   if (t && t.id === 'taskRemoteDevice') {
     state.taskView.deviceID = t.value;
     const f = currentTask();
@@ -2104,6 +2138,7 @@ window.addEventListener('resize', () => { if (currentPage() === 'dashboard') { c
 
 /* ------------------------------ 启动 ------------------------------ */
 async function init() {
+  if (I18n) { I18n.init(); I18n.apply(document.body); }
   $$('[data-ico]').forEach(el => { el.innerHTML = icon(el.dataset.ico); });
   try {
     const r = await fetch('/shell/info');

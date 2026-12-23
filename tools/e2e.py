@@ -48,6 +48,8 @@ def wait_done(jid, limit=30):
 with sync_playwright() as p:
     b = p.chromium.launch(channel="msedge", headless=True, args=["--hide-scrollbars"])
     ctx = b.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1, locale="zh-CN")
+    # 主回归沿用简体中文界面（保持原有中文断言）；英文默认语言在下方独立上下文验证
+    ctx.add_init_script("try{localStorage.setItem('qs.lang','zh-CN')}catch(e){}")
     page = ctx.new_page()
     errs = []
     page.on("console", lambda m: errs.append(m.type + ": " + m.text) if m.type == "error" else None)
@@ -365,6 +367,47 @@ with sync_playwright() as p:
         page.goto(BASE + "/#/" + pg)
         page.wait_for_timeout(650)
     check("全程无 JS 报错", len(errs) == 0, errs[:5])
+
+    # ---------- 12. 界面语言：默认 English，设置页可切换并记住 ----------
+    ectx = b.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1, locale="en-US")
+    ep = ectx.new_page()
+    eerrs = []
+    ep.on("console", lambda m: eerrs.append(m.type + ": " + m.text) if m.type == "error" else None)
+    ep.on("pageerror", lambda e: eerrs.append("PAGEERROR: " + str(e)))
+    ep.goto(BASE + "/#/dashboard")
+    ep.wait_for_timeout(2400)
+    check("默认语言为英文（首次打开）", ep.evaluate("document.documentElement.lang") == "en" and
+          ep.inner_text("#pageTitle") == "Sync Tasks" and "New Task" in ep.inner_text(".sidebar") and
+          "新建任务" not in ep.inner_text("body"))
+    ep.goto(BASE + "/#/settings")
+    ep.wait_for_timeout(1600)
+    check("设置页含语言选项（English / 简体中文）",
+          ep.locator("#langSelect option").count() == 2 and
+          "English" in ep.inner_text("#langSelect") and "简体中文" in ep.inner_text("#langSelect"))
+    ep.select_option("#langSelect", "zh-CN")
+    ep.wait_for_function("document.documentElement.lang === 'zh-CN'", timeout=8000)
+    ep.wait_for_timeout(600)
+    check("切换语言后立即生效为简体中文", ep.inner_text("#pageTitle") == "设置" and
+          "界面语言" in ep.inner_text("#content") and "Interface language" not in ep.inner_text("#content"))
+    ep.reload()
+    ep.wait_for_timeout(1600)
+    check("语言选择刷新后保持（简体中文）", ep.inner_text("#pageTitle") == "设置")
+    ep.select_option("#langSelect", "en")
+    ep.wait_for_function("document.documentElement.lang === 'en'", timeout=8000)
+    ep.wait_for_timeout(600)
+    ep.reload()
+    ep.wait_for_timeout(1600)
+    check("切回 English 并持久化", ep.inner_text("#pageTitle") == "Settings" and
+          ep.evaluate("document.documentElement.lang") == "en" and
+          "Interface language" in ep.inner_text("#content"))
+    ep.goto(BASE + "/#/task/work-docs")
+    ep.wait_for_timeout(2400)
+    ui_zh = ["源文件夹", "目标文件夹", "任务管理", "全选差异项", "同步所选", "正在读取文件清单", "新建任务"]
+    ttxt = ep.inner_text("#content") + ep.inner_text(".sidebar") + ep.inner_text(".topbar")
+    check("英文模式任务页无残留中文 UI 文案", all(x not in ttxt for x in ui_zh) and
+          "Source folder" in ttxt and "Target folder" in ttxt)
+    check("英文模式全程无 JS 报错", len(eerrs) == 0, eerrs[:5])
+    ectx.close()
     b.close()
 
 fail = [r for r in results if not r[1]]
